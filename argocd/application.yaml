@@ -1,5 +1,5 @@
 # Diz ao Argo CD: "observe a pasta k8s deste repositório e mantenha o cluster igual a ela".
-# ANTES DE USAR: troque SEU-USUARIO pelo seu usuário do GitHub.
+# ANTES DE USAR: troque ectormgl pelo seu usuário do GitHub.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -8,7 +8,7 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: https://github.com/SEU-USUARIO/demo-orquestracao.git
+    repoURL: https://github.com/ectormgl/demo-orquestracao.git
     targetRevision: HEAD
     path: k8s
   destination:
