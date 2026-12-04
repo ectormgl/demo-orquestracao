@@ -1,0 +1,79 @@
+# ---------- Backend: ConfigMap + Secret + Deployment + Service ----------
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: backend-config
+  namespace: demo-orquestracao
+data:
+  DB_HOST: mysql-service
+  DB_NAME: demo
+  APP_VERSION: v1
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: backend-secret
+  namespace: demo-orquestracao
+type: Opaque
+stringData:
+  DB_USER: app
+  DB_PASSWORD: app123
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+  namespace: demo-orquestracao
+spec:
+  replicas: 2            # estado desejado: sempre 2 cópias do backend
+  selector:
+    matchLabels:
+      app: backend
+  template:
+    metadata:
+      labels:
+        app: backend
+    spec:
+      containers:
+        - name: backend
+          image: demo-backend:v1
+          imagePullPolicy: IfNotPresent   # usa a imagem carregada com "kind load"
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: backend-config
+            - secretRef:
+                name: backend-secret
+          livenessProbe:          # se falhar, o Kubernetes reinicia o contêiner
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          readinessProbe:         # se falhar, o Service para de mandar tráfego para o Pod
+            httpGet:
+              path: /health
+              port: 8000
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: 250m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+---
+# Nome fixo para o backend. Divide as chamadas entre os 2 Pods.
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend-service
+  namespace: demo-orquestracao
+spec:
+  type: ClusterIP
+  selector:
+    app: backend
+  ports:
+    - port: 8000
+      targetPort: 8000

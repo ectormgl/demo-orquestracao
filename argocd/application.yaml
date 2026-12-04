@@ -1,0 +1,22 @@
+# Diz ao Argo CD: "observe a pasta k8s deste repositório e mantenha o cluster igual a ela".
+# ANTES DE USAR: troque SEU-USUARIO pelo seu usuário do GitHub.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: demo-orquestracao
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/SEU-USUARIO/demo-orquestracao.git
+    targetRevision: HEAD
+    path: k8s
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: demo-orquestracao
+  syncPolicy:
+    automated:
+      prune: true      # apagou do Git -> apaga do cluster
+      selfHeal: true   # mudaram o cluster na mão -> volta ao que está no Git
+    syncOptions:
+      - CreateNamespace=true

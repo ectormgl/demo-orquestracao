@@ -1,0 +1,5 @@
+# "Pasta" que agrupa tudo da demo dentro do cluster
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: demo-orquestracao

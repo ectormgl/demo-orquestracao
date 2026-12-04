@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo - Orquestração de Contêineres</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 720px; margin: 40px auto; padding: 0 16px; color: #222; }
+  h1 { font-size: 22px; }
+  button { font-size: 16px; padding: 10px 18px; border-radius: 8px; border: 1px solid #888; cursor: pointer; margin-right: 8px; }
+  .card { border: 1px solid #ddd; border-radius: 10px; padding: 14px 18px; margin: 16px 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  td, th { text-align: left; padding: 6px; border-bottom: 1px solid #eee; }
+  .erro { color: #b00020; }
+</style>
+</head>
+<body>
+  <h1>Demo: Docker + Kubernetes + Argo CD</h1>
+  <p>Cada clique passa por: navegador → <b>frontend-service</b> → Pod do frontend → <b>backend-service</b> → um dos Pods do backend → <b>mysql-service</b> → Pod do MySQL.</p>
+
+  <button onclick="chamar(1)">Chamar o backend</button>
+  <button onclick="chamar(10)">Chamar 10 vezes</button>
+
+  <div class="card">
+    <div>Pod do frontend que te atendeu: <b id="front">-</b></div>
+    <div>Total de visitas gravadas no MySQL: <b id="total">-</b></div>
+  </div>
+
+  <table>
+    <thead><tr><th>#</th><th>Pod do backend que respondeu</th><th>Versão</th></tr></thead>
+    <tbody id="log"></tbody>
+  </table>
+
+<script>
+let n = 0;
+async function chamar(vezes) {
+  for (let i = 0; i < vezes; i++) {
+    n++;
+    const linha = document.createElement("tr");
+    try {
+      const r = await fetch("/api/visitas", { cache: "no-store" });
+      document.getElementById("front").textContent = r.headers.get("X-Frontend-Pod") || "-";
+      const d = await r.json();
+      if (d.erro) throw new Error(d.erro);
+      document.getElementById("total").textContent = d.total_visitas;
+      linha.innerHTML = `<td>${n}</td><td>${d.pod_backend}</td><td>${d.versao}</td>`;
+    } catch (e) {
+      linha.innerHTML = `<td>${n}</td><td class="erro" colspan="2">Erro: ${e.message}</td>`;
+    }
+    document.getElementById("log").prepend(linha);
+  }
+}
+</script>
+</body>
+</html>

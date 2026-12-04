@@ -1,0 +1,36 @@
+# ETAPA 1: a mesma aplicação só com Docker (sem Kubernetes).
+# Os nomes dos serviços são iguais aos Services do Kubernetes,
+# então o mesmo código funciona nos dois lugares.
+services:
+  mysql-service:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: root123
+      MYSQL_DATABASE: demo
+      MYSQL_USER: app
+      MYSQL_PASSWORD: app123
+    volumes:
+      - dados-mysql:/var/lib/mysql
+
+  backend-service:
+    build: ./backend
+    image: demo-backend:v1
+    environment:
+      DB_HOST: mysql-service
+      DB_NAME: demo
+      DB_USER: app
+      DB_PASSWORD: app123
+      APP_VERSION: v1
+    depends_on:
+      - mysql-service
+
+  frontend:
+    build: ./frontend
+    image: demo-frontend:v1
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend-service
+
+volumes:
+  dados-mysql:

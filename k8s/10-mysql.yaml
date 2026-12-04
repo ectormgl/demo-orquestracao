@@ -1,0 +1,78 @@
+# ---------- Banco de dados: Secret + disco + Deployment + Service ----------
+# Senhas fictícias, só para estudo. Nunca suba senhas reais para o Git.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: mysql-secret
+  namespace: demo-orquestracao
+type: Opaque
+stringData:
+  MYSQL_ROOT_PASSWORD: root123
+  MYSQL_DATABASE: demo
+  MYSQL_USER: app
+  MYSQL_PASSWORD: app123
+---
+# PersistentVolumeClaim: um "disco" separado do Pod.
+# Se o Pod do MySQL morrer, o novo Pod usa o mesmo disco e os dados continuam.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mysql-pvc
+  namespace: demo-orquestracao
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mysql
+  namespace: demo-orquestracao
+spec:
+  replicas: 1            # banco: só uma cópia (duas seriam dois bancos diferentes)
+  strategy:
+    type: Recreate       # mata o antigo antes de criar o novo (o disco só aceita um Pod)
+  selector:
+    matchLabels:
+      app: mysql
+  template:
+    metadata:
+      labels:
+        app: mysql
+    spec:
+      containers:
+        - name: mysql
+          image: mysql:8.0
+          envFrom:
+            - secretRef:
+                name: mysql-secret
+          ports:
+            - containerPort: 3306
+          readinessProbe:
+            tcpSocket:
+              port: 3306
+            initialDelaySeconds: 15
+            periodSeconds: 5
+          volumeMounts:
+            - name: dados
+              mountPath: /var/lib/mysql
+      volumes:
+        - name: dados
+          persistentVolumeClaim:
+            claimName: mysql-pvc
+---
+# Nome fixo para o banco. O backend se conecta em "mysql-service".
+apiVersion: v1
+kind: Service
+metadata:
+  name: mysql-service
+  namespace: demo-orquestracao
+spec:
+  type: ClusterIP
+  selector:
+    app: mysql
+  ports:
+    - port: 3306
+      targetPort: 3306
