@@ -25,7 +25,7 @@ metadata:
   name: backend
   namespace: demo-orquestracao
 spec:
-  replicas: 2            # estado desejado: sempre 2 cópias do backend
+  replicas: 1            # estado desejado: sempre 2 cópias do backend
   selector:
     matchLabels:
       app: backend
